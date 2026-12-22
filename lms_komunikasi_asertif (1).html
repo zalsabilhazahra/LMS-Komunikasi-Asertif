@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LMS Bimbingan Konseling - Komunikasi Asertif</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Lumi Education H5P Resizer untuk Video Interaktif -->
+    <script src="https://app.Lumi.education/api/v1/h5p/core/js/h5p-resizer.js?v=2" charset="UTF-8"></script>
+    <script>
+        // Definisi awal fungsi onload iframe agar tidak terjadi ReferenceError saat halaman pertama kali dimuat
+        function hideMediaLoader() {
+            const loader = document.getElementById('media-viewer-loader');
+            if (loader) {
+                loader.style.opacity = '0';
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FAF7F2; /* Warm Ivory */
+            color: #3B2F35;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F3ECE4;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #D98A9C; /* Dusty Rose */
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #DB2777; /* Pink */
+        }
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="text-[#3B2F35] antialiased min-h-screen flex flex-col">
+
+    <!-- Custom Notification Toast (Pengganti alert()) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Custom Modal Dialog (Pengganti confirm() / info) -->
+    <div id="custom-modal" class="fixed inset-0 bg-[#3B2F35]/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-[#FFFDF9] rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-[#F3D8E0] fade-in max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b border-[#F3E8E2] pb-4 mb-4">
+                <h3 id="modal-title" class="text-lg font-bold text-pink-700 flex items-center gap-2"></h3>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-pink-600 p-1 rounded-lg hover:bg-pink-50 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="modal-body" class="text-sm text-slate-700 space-y-4"></div>
+            <div id="modal-footer" class="mt-6 pt-4 border-t border-[#F3E8E2] flex justify-end gap-3">
+                <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-[#F5EDE6] hover:bg-[#EBDFD5] text-[#5C4952] font-medium text-sm transition">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Embedded Learning Resource Viewer (Akses Materi di Dalam Kelas Digital Tanpa Keluar Page) -->
+    <div id="media-viewer-modal" class="fixed inset-0 bg-[#3B2F35]/85 backdrop-blur-sm z-50 hidden flex-col p-2 sm:p-5 fade-in">
+        <div class="bg-[#FFFDF9] rounded-2xl sm:rounded-3xl w-full max-w-6xl mx-auto flex-1 flex flex-col overflow-hidden shadow-2xl border border-[#E5B8C4]">
+            <!-- Header Penampil Materi -->
+            <div class="px-4 sm:px-6 py-3.5 bg-gradient-to-r from-[#A64D68] via-pink-600 to-[#C06C84] text-white flex items-center justify-between gap-3 shrink-0">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div id="media-viewer-icon" class="w-9 h-9 rounded-xl bg-sky-500 flex items-center justify-center shrink-0">
+                        <i data-lucide="book-open" class="w-5 h-5 text-white"></i>
+                    </div>
+                    <div class="truncate">
+                        <span id="media-viewer-badge" class="text-[10px] font-bold uppercase tracking-wider text-pink-100 block">Ruang Belajar Digital</span>
+                        <h3 id="media-viewer-title" class="text-sm sm:text-base font-bold truncate">Judul Materi</h3>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <a id="media-viewer-fallback-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-medium text-white transition" title="Jika layar tidak muncul karena kebijakan keamanan situs sumber">
+                        <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i> Layar Penuh
+                    </a>
+                    <button onclick="closeMediaViewer()" class="px-3.5 py-1.5 rounded-xl bg-[#FFFDF9] hover:bg-pink-50 text-pink-700 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition shadow-sm">
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali ke Kelas
+                    </button>
+                </div>
+            </div>
+
+            <!-- Kontainer Iframe / Konten Interaktif -->
+            <div class="relative flex-1 bg-[#FAF7F2] w-full h-full overflow-hidden">
+                <div id="media-viewer-loader" class="absolute inset-0 flex flex-col items-center justify-center bg-[#FAF7F2] text-[#7D6670] z-10 pointer-events-none transition-opacity duration-300">
+                    <div class="w-10 h-10 border-4 border-pink-200 border-t-pink-600 rounded-full animate-spin mb-3"></div>
+                    <p class="text-xs sm:text-sm font-medium">Memuat media pembelajaran di dalam kelas digital...</p>
+                </div>
+                <iframe id="media-viewer-iframe" src="about:blank" onload="hideMediaLoader()" class="w-full h-full border-0 relative z-20 bg-white" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= HALAMAN LOGIN ================= -->
+    <section id="login-view" class="flex-1 flex items-center justify-center p-4 bg-gradient-to-br from-[#FAF7F2] via-[#FCEEF3] to-[#E8F4FA]">
+        <div class="max-w-md w-full bg-[#FFFDF9] rounded-3xl shadow-xl shadow-[#C06C84]/15 border border-[#F2D5DF] overflow-hidden fade-in">
+            <!-- Header Banner (Pink & Dusty Rose) -->
+            <div class="bg-gradient-to-br from-pink-600 via-[#C85A7C] to-[#B55B76] p-8 text-center text-white relative overflow-hidden">
+                <div class="absolute -top-10 -right-10 w-32 h-32 bg-sky-200/25 rounded-full blur-xl"></div>
+                <div class="absolute -bottom-10 -left-10 w-28 h-28 bg-pink-200/25 rounded-full blur-xl"></div>
+                <div class="w-16 h-16 bg-white/20 backdrop-blur-md rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-inner border border-white/30">
+                    <i data-lucide="message-square-heart" class="w-9 h-9 text-white"></i>
+                </div>
+                <h1 class="text-2xl font-extrabold tracking-tight">EduAsertif LMS</h1>
+                <p class="text-pink-100 text-sm mt-1">Platform Pembelajaran Komunikasi Asertif</p>
+            </div>
+
+            <!-- Role Switcher Tabs -->
+            <div class="p-6 sm:p-8">
+                <div class="grid grid-cols-2 gap-2 p-1.5 bg-[#F6EFEA] rounded-2xl mb-6 border border-[#EADCD5]">
+                    <button type="button" id="tab-role-siswa" onclick="switchLoginRole('siswa')" class="py-2.5 px-4 rounded-xl text-sm font-semibold transition-all bg-white text-pink-600 shadow-sm flex items-center justify-center gap-2">
+                        <i data-lucide="graduation-cap" class="w-4 h-4"></i> Siswa
+                    </button>
+                    <button type="button" id="tab-role-guru" onclick="switchLoginRole('guru')" class="py-2.5 px-4 rounded-xl text-sm font-semibold transition-all text-[#7A656E] hover:text-pink-600 flex items-center justify-center gap-2">
+                        <i data-lucide="user-check" class="w-4 h-4"></i> Guru BK
+                    </button>
+                </div>
+
+                <!-- Form Login Siswa -->
+                <form id="form-login-siswa" onsubmit="handleLogin(event, 'siswa')" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-[#7A656E] mb-1.5">Nama Lengkap Siswa</label>
+                        <div class="relative">
+                            <i data-lucide="user" class="w-5 h-5 text-[#B58392] absolute left-3.5 top-3"></i>
+                            <input type="text" id="siswa-nama" required placeholder="Contoh: Budi Santoso" class="w-full pl-11 pr-4 py-2.5 bg-[#FAF7F2] border border-[#E6D6CE] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-pink-500 focus:bg-white transition">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-[#7A656E] mb-1.5">NIS / Absen</label>
+                            <input type="text" id="siswa-nis" required placeholder="Contoh: 10245" class="w-full px-3.5 py-2.5 bg-[#FAF7F2] border border-[#E6D6CE] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-pink-500 focus:bg-white transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-[#7A656E] mb-1.5">Kelas</label>
+                            <select id="siswa-kelas" class="w-full px-3.5 py-2.5 bg-[#FAF7F2] border border-[#E6D6CE] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-pink-500 focus:bg-white transition">
+                                <option value="X IPA 1">X IPA 1</option>
+                                <option value="X IPA 2">X IPA 2</option>
+                                <option value="X IPS 1">X IPS 1</option>
+                                <option value="XI MIPA 1">XI MIPA 1</option>
+                                <option value="XI IPS 2">XI IPS 2</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-[#7A656E] mb-1.5">Password Kelas / Siswa</label>
+                        <div class="relative">
+                            <i data-lucide="key-round" class="w-5 h-5 text-[#B58392] absolute left-3.5 top-3"></i>
+                            <input type="password" id="siswa-password" required placeholder="Masukkan password dari guru" class="w-full pl-11 pr-10 py-2.5 bg-[#FAF7F2] border border-[#E6D6CE] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-pink-500 focus:bg-white transition">
+                            <button type="button" onclick="togglePasswordVisibility('siswa-password', 'eye-siswa')" class="absolute right-3 top-2.5 text-[#9E7B86] hover:text-pink-600 p-0.5">
+                                <i id="eye-siswa" data-lucide="eye" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-[#9E7B86] mt-1">*Hanya siswa yang memiliki password valid dari guru yang dapat masuk.</p>
+                    </div>
+                    <button type="submit" class="w-full py-3 px-4 bg-gradient-to-r from-pink-600 to-[#C06C84] hover:from-pink-700 hover:to-[#A8566E] text-white font-semibold rounded-xl shadow-md shadow-pink-200 transition flex items-center justify-center gap-2 mt-2">
+                        <span>Masuk ke Kelas</span>
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+                </form>
+
+                <!-- Form Login Guru -->
+                <form id="form-login-guru" onsubmit="handleLogin(event, 'guru')" class="space-y-4 hidden">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-[#7A656E] mb-1.5">Nama Guru / Pendidik</label>
+                        <div class="relative">
+                            <i data-lucide="award" class="w-5 h-5 text-[#B58392] absolute left-3.5 top-3"></i>
+                            <input type="text" id="guru-nama" required value="Ibu Ratna Sari, S.Pd., M.Pd." class="w-full pl-11 pr-4 py-2.5 bg-[#FAF7F2] border border-[#E6D6CE] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-pink-500 focus:bg-white transition">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-[#7A656E] mb-1.5">Password / PIN Guru</label>
+                        <div class="relative">
+                            <i data-lucide="lock" class="w-5 h-5 text-[#B58392] absolute left-3.5 top-3"></i>
+                            <input type="password" id="guru-pin" required placeholder="Masukkan password guru" class="w-full pl-11 pr-10 py-2.5 bg-[#FAF7F2] border border-[#E6D6CE] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-pink-500 focus:bg-white transition">
+                            <button type="button" onclick="togglePasswordVisibility('guru-pin', 'eye-guru')" class="absolute right-3 top-2.5 text-[#9E7B86] hover:text-pink-600 p-0.5">
+                                <i id="eye-guru" data-lucide="eye" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-[#9E7B86] mt-1">*Masukkan password akses administrator guru.</p>
+                    </div>
+                    <button type="submit" class="w-full py-3 px-4 bg-gradient-to-r from-[#B55B76] to-pink-600 hover:from-[#9E4963] hover:to-pink-700 text-white font-semibold rounded-xl shadow-md shadow-pink-200 transition flex items-center justify-center gap-2 mt-2">
+                        <span>Masuk Dashboard Guru</span>
+                        <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= APLIKASI UTAMA (SETELAH LOGIN) ================= -->
+    <div id="app-shell" class="hidden flex-1 flex flex-col bg-[#FAF7F2]">
+        
+        <!-- Top Navigation Bar -->
+        <header class="bg-[#FFFDF9]/95 backdrop-blur-md border-b border-[#EFE2DC] sticky top-0 z-30">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-pink-600 to-[#C06C84] text-white flex items-center justify-center shadow-sm">
+                        <i data-lucide="message-square-heart" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <span class="font-bold text-pink-700 text-base sm:text-lg block leading-none">EduAsertif LMS</span>
+                        <span id="header-role-badge" class="text-[11px] font-medium text-[#A64D68] bg-[#FCEEF3] px-2 py-0.5 rounded-full inline-block mt-1">Portal Siswa</span>
+                    </div>
+                </div>
+
+                <!-- User Info & Logout -->
+                <div class="flex items-center gap-3 sm:gap-4">
+                    <div class="hidden sm:block text-right">
+                        <p id="header-user-name" class="text-sm font-semibold text-[#3B2F35] leading-tight">Nama Pengguna</p>
+                        <p id="header-user-sub" class="text-xs text-[#8C727D]">Kelas / Info</p>
+                    </div>
+                    <button onclick="logout()" class="p-2.5 sm:px-3.5 sm:py-2 rounded-xl bg-[#FDF2F5] hover:bg-pink-100 text-[#B55B76] border border-[#F2D5DF] text-xs font-semibold flex items-center gap-1.5 transition" title="Keluar">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                        <span class="hidden sm:inline">Keluar</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- ================= DASHBOARD SISWA ================= -->
+        <main id="siswa-dashboard" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+            
+            <!-- Navigasi Tab Siswa -->
+            <nav class="flex overflow-x-auto gap-2 pb-1 no-scrollbar">
+                <button onclick="switchSiswaTab('beranda')" id="nav-siswa-beranda" class="siswa-nav-btn active whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 bg-gradient-to-r from-pink-600 to-[#C06C84] text-white shadow-sm transition">
+                    <i data-lucide="home" class="w-4 h-4"></i> Beranda & Pendahuluan
+                </button>
+                <button onclick="switchSiswaTab('materi')" id="nav-siswa-materi" class="siswa-nav-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 bg-[#FFFDF9] text-[#6B5660] hover:bg-sky-50 hover:text-sky-700 border border-[#EADCD5] transition">
+                    <i data-lucide="book-open" class="w-4 h-4"></i> Bahan Materi
+                </button>
+                <button onclick="switchSiswaTab('aktivitas')" id="nav-siswa-aktivitas" class="siswa-nav-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 bg-[#FFFDF9] text-[#6B5660] hover:bg-[#FDF2F5] hover:text-pink-700 border border-[#EADCD5] transition">
+                    <i data-lucide="layers" class="w-4 h-4"></i> Aktivitas TPACK
+                </button>
+                <button onclick="switchSiswaTab('evaluasi')" id="nav-siswa-evaluasi" class="siswa-nav-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 bg-[#FFFDF9] text-[#6B5660] hover:bg-[#FDF2F5] hover:text-pink-700 border border-[#EADCD5] transition">
+                    <i data-lucide="check-circle-2" class="w-4 h-4"></i> Evaluasi & Skor
+                </button>
+            </nav>
+
+            <!-- TAB 1: BERANDA & PENDAHULUAN -->
+            <div id="siswa-tab-beranda" class="siswa-tab-content space-y-6 fade-in">
+                <!-- Sapaan Hero Card (Pink & Dusty Rose Gradient) -->
+                <div class="bg-gradient-to-br from-pink-600 via-[#C85A7C] to-[#B55B76] rounded-3xl p-6 sm:p-8 text-white shadow-lg shadow-[#C06C84]/20 relative overflow-hidden">
+                    <div class="absolute -right-12 -top-12 w-56 h-56 bg-sky-200/25 rounded-full blur-2xl"></div>
+                    <div class="relative z-10 max-w-3xl">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-sm text-xs font-semibold mb-4 border border-white/25">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-sky-200"></i> Selamat Datang di Kelas Pembelajaran Interaktif
+                        </span>
+                        <h2 id="sapaan-siswa-title" class="text-2xl sm:text-3xl font-extrabold leading-tight mb-3">
+                            Halo, Siswa Hebat! 👋
+                        </h2>
+                        <p class="text-pink-50 text-sm sm:text-base leading-relaxed">
+                            Pernahkah kamu merasa sulit menolak permintaan teman padahal kamu sedang sibuk? Atau justru sering marah saat pendapatmu tidak didengar? Di kelas <strong>Komunikasi Asertif</strong> ini, kita akan belajar cara menyampaikan pikiran, perasaan, dan hak pribadi secara jujur, tegas, namun tetap menghargai orang lain!
+                        </p>
+                        <div class="mt-6 flex flex-wrap gap-3">
+                            <button onclick="switchSiswaTab('materi')" class="px-5 py-2.5 bg-[#FFFDF9] text-pink-700 font-bold text-sm rounded-xl shadow hover:bg-sky-50 hover:text-sky-700 transition flex items-center gap-2">
+                                <i data-lucide="play-circle" class="w-4 h-4 text-sky-600"></i> Mulai Belajar Materi
+                            </button>
+                            <button onclick="switchSiswaTab('aktivitas')" class="px-5 py-2.5 bg-white/15 hover:bg-white/25 text-white border border-white/30 font-semibold text-sm rounded-xl transition flex items-center gap-2">
+                                <i data-lucide="compass" class="w-4 h-4"></i> Eksplorasi Aktivitas
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tujuan Pembelajaran (Penekanan Poin Penting dengan Dusty Rose & Pink) -->
+                <div class="bg-[#FFFDF9] rounded-3xl p-6 sm:p-8 border border-[#EADCD5] shadow-sm">
+                    <div class="flex items-center gap-3 mb-6">
+                        <div class="w-10 h-10 rounded-xl bg-[#FDF2F5] text-[#C06C84] border border-[#F2D5DF] flex items-center justify-center">
+                            <i data-lucide="target" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-bold text-pink-700">Tujuan Pembelajaran</h3>
+                            <p class="text-xs text-[#8C727D]">Poin penting kompetensi yang akan kamu kuasai setelah menyelesaikan modul ini</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- TP 1 -->
+                        <div class="p-5 rounded-2xl bg-[#FDF6F8] border border-[#F2D5DF] hover:border-pink-300 transition flex gap-4">
+                            <div class="w-9 h-9 rounded-xl bg-pink-600 text-white font-bold flex items-center justify-center shrink-0 shadow-sm">1</div>
+                            <div>
+                                <h4 class="font-bold text-[#9D445E] text-sm sm:text-base">Pengertian & Ciri-Ciri</h4>
+                                <p class="text-xs sm:text-sm text-[#5C4952] mt-1">Memahami pengertian dan mengidentifikasi ciri-ciri komunikasi asertif dalam interaksi sosial.</p>
+                            </div>
+                        </div>
+                        <!-- TP 2 -->
+                        <div class="p-5 rounded-2xl bg-[#F2F9FD] border border-sky-200/80 hover:border-sky-300 transition flex gap-4">
+                            <div class="w-9 h-9 rounded-xl bg-sky-500 text-white font-bold flex items-center justify-center shrink-0 shadow-sm">2</div>
+                            <div>
+                                <h4 class="font-bold text-sky-800 text-sm sm:text-base">Perbedaan Gaya Komunikasi</h4>
+                                <p class="text-xs sm:text-sm text-[#5C4952] mt-1">Menganalisis perbedaan mendasar antara komunikasi pasif, agresif, dan asertif.</p>
+                            </div>
+                        </div>
+                        <!-- TP 3 -->
+                        <div class="p-5 rounded-2xl bg-[#FDF6F8] border border-[#F2D5DF] hover:border-pink-300 transition flex gap-4">
+                            <div class="w-9 h-9 rounded-xl bg-[#C06C84] text-white font-bold flex items-center justify-center shrink-0 shadow-sm">3</div>
+                            <div>
+                                <h4 class="font-bold text-[#9D445E] text-sm sm:text-base">Prinsip-Prinsip Asertif</h4>
+                                <p class="text-xs sm:text-sm text-[#5C4952] mt-1">Memahami prinsip kejujuran, saling menghargai, dan ketegasan tanpa menyakiti orang lain.</p>
+                            </div>
+                        </div>
+                        <!-- TP 4 -->
+                        <div class="p-5 rounded-2xl bg-[#F2F9FD] border border-sky-200/80 hover:border-sky-300 transition flex gap-4">
+                            <div class="w-9 h-9 rounded-xl bg-sky-600 text-white font-bold flex items-center justify-center shrink-0 shadow-sm">4</div>
+                            <div>
+                                <h4 class="font-bold text-sky-800 text-sm sm:text-base">Penerapan di Sekolah</h4>
+                                <p class="text-xs sm:text-sm text-[#5C4952] mt-1">Mempraktikkan langkah-langkah komunikasi asertif dalam kehidupan sehari-hari di sekolah.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Ringkasan Progres Skor Siswa -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-[#FFFDF9] p-5 rounded-2xl border border-[#F2D5DF] shadow-sm">
+                        <span class="text-xs font-semibold text-[#8C727D]">Skor Diskusi</span>
+                        <p id="card-skor-diskusi" class="text-2xl font-extrabold text-pink-600 mt-1">0</p>
+                    </div>
+                    <div class="bg-[#FFFDF9] p-5 rounded-2xl border border-sky-200/80 shadow-sm">
+                        <span class="text-xs font-semibold text-[#8C727D]">Skor Kuis / Kasus</span>
+                        <p id="card-skor-kuis" class="text-2xl font-extrabold text-sky-600 mt-1">0</p>
+                    </div>
+                    <div class="bg-[#FFFDF9] p-5 rounded-2xl border border-[#E8C5D0] shadow-sm">
+                        <span class="text-xs font-semibold text-[#8C727D]">Skor Project</span>
+                        <p id="card-skor-project" class="text-2xl font-extrabold text-[#C06C84] mt-1">0</p>
+                    </div>
+                    <div class="bg-[#FFFDF9] p-5 rounded-2xl border border-sky-200/80 shadow-sm">
+                        <span class="text-xs font-semibold text-[#8C727D]">Skor Evaluasi</span>
+                        <p id="card-skor-evaluasi" class="text-2xl font-extrabold text-pink-700 mt-1">0</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: BAGIAN MATERI MULTIMEDIA (Panel Biru Muda Pendamping) -->
+            <div id="siswa-tab-materi" class="siswa-tab-content hidden space-y-6 fade-in">
+                <div class="bg-gradient-to-b from-[#EBF7FD] to-[#FFFDF9] rounded-3xl p-6 sm:p-8 border border-sky-200 shadow-sm">
+                    <div class="max-w-2xl mb-6">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-100 text-sky-800 border border-sky-200 text-xs font-bold mb-2">
+                            <i data-lucide="monitor-play" class="w-3.5 h-3.5 text-sky-600"></i> Panel Materi Biru Muda • Terintegrasi
+                        </span>
+                        <h2 class="text-xl sm:text-2xl font-bold text-pink-700">Sumber Belajar Multimedia</h2>
+                        <p class="text-sm text-[#5C4952] mt-1">Klik materi di bawah untuk membukanya <strong>langsung di dalam Kelas Digital</strong> tanpa keluar dari halaman pembelajaran.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- 1. E-Book -->
+                        <div class="group rounded-2xl border border-sky-200 p-5 hover:shadow-lg hover:border-sky-400 transition flex flex-col justify-between bg-gradient-to-b from-[#E0F2FE]/60 to-[#FFFDF9]">
+                            <div>
+                                <div class="flex items-center justify-between mb-4">
+                                    <div class="w-12 h-12 rounded-2xl bg-sky-100 text-sky-700 border border-sky-200 flex items-center justify-center group-hover:scale-105 transition">
+                                        <i data-lucide="book-open-check" class="w-6 h-6"></i>
+                                    </div>
+                                    <span class="px-3 py-1 rounded-full bg-[#FDF2F5] text-[#B55B76] border border-[#F2D5DF] text-xs font-semibold">Modul Bacaan</span>
+                                </div>
+                                <h3 class="text-lg font-bold text-pink-700 mb-2">E-Book Interaktif Komunikasi Asertif</h3>
+                                <p class="text-sm text-[#5C4952] mb-6">Panduan lengkap mengenai konsep dasar, perbedaan gaya komunikasi (pasif, agresif, asertif), serta teknik latihan asertivitas di sekolah.</p>
+                            </div>
+                            <button type="button" onclick="openMediaInClass('E-Book Interaktif Komunikasi Asertif', 'Modul Bacaan Digital', 'https://zalsabilhazahra.github.io/Ebook/', 'book-open-check', 'bg-sky-600')" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-sky-600 hover:from-sky-600 hover:to-sky-700 text-white font-semibold text-sm flex items-center justify-center gap-2 transition shadow-sm">
+                                <i data-lucide="book-open" class="w-4 h-4"></i>
+                                <span>Baca E-Book di Kelas</span>
+                            </button>
+                        </div>
+
+                        <!-- 2. Materi Video Interaktif (Lumi H5P) -->
+                        <div class="group rounded-2xl border border-sky-200 p-5 hover:shadow-lg hover:border-sky-400 transition flex flex-col justify-between bg-gradient-to-b from-[#E0F2FE]/60 to-[#FFFDF9]">
+                            <div>
+                                <div class="flex items-center justify-between mb-4">
+                                    <div class="w-12 h-12 rounded-2xl bg-sky-100 text-sky-700 border border-sky-200 flex items-center justify-center group-hover:scale-105 transition">
+                                        <i data-lucide="play-square" class="w-6 h-6"></i>
+                                    </div>
+                                    <span class="px-3 py-1 rounded-full bg-[#FDF2F5] text-[#B55B76] border border-[#F2D5DF] text-xs font-semibold">Video Interaktif H5P</span>
+                                </div>
+                                <h3 class="text-lg font-bold text-pink-700 mb-2">Video Interaktif Komunikasi Asertif</h3>
+                                <p class="text-sm text-[#5C4952] mb-4">Pelajari dan kerjakan interaksi langsung di dalam video pembelajaran Lumi Education mengenai penerapan komunikasi asertif.</p>
+                                <!-- Embedded Lumi Education H5P Video Preview -->
+                                <div class="aspect-video w-full rounded-xl overflow-hidden bg-slate-900 mb-4 border border-sky-200">
+                                    <iframe src="https://app.lumi.education/api/v1/run/XgjahC/embed" class="w-full h-full border-0" frameborder="0" allowfullscreen="allowfullscreen" allow="geolocation *; microphone *; camera *; midi *; encrypted-media *"></iframe>
+                                </div>
+                            </div>
+                            <button type="button" onclick="openMediaInClass('Video Interaktif Komunikasi Asertif', 'Video Interaktif Lumi H5P', 'https://app.lumi.education/api/v1/run/XgjahC/embed', 'play-square', 'bg-pink-600', 'https://app.lumi.education/api/v1/run/XgjahC/embed')" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-pink-600 to-[#C06C84] hover:from-pink-700 hover:to-[#A8566E] text-white font-semibold text-sm flex items-center justify-center gap-2 transition shadow-sm">
+                                <i data-lucide="maximize-2" class="w-4 h-4"></i>
+                                <span>Perbesar Video Interaktif di Kelas</span>
+                            </button>
+                        </div>
+
+                        <!-- 3. Game Edukasi -->
+                        <div class="group rounded-2xl border border-sky-200 p-5 hover:shadow-lg hover:border-sky-400 transition flex flex-col justify-between bg-gradient-to-b from-[#E0F2FE]/60 to-[#FFFDF9]">
+                            <div>
+                                <div class="flex items-center justify-between mb-4">
+                                    <div class="w-12 h-12 rounded-2xl bg-sky-100 text-sky-700 border border-sky-200 flex items-center justify-center group-hover:scale-105 transition">
+                                        <i data-lucide="gamepad-2" class="w-6 h-6"></i>
+                                    </div>
+                                    <span class="px-3 py-1 rounded-full bg-[#FDF2F5] text-[#B55B76] border border-[#F2D5DF] text-xs font-semibold">Gamifikasi</span>
+                                </div>
+                                <h3 class="text-lg font-bold text-pink-700 mb-2">Game Simulasi Respon Asertif</h3>
+                                <p class="text-sm text-[#5C4952] mb-6">Uji ketangkasanmu memilih respon terbaik dalam berbagai skenario konflik pertemanan melalui permainan interaktif seru.</p>
+                            </div>
+                            <button type="button" onclick="openMediaInClass('Game Simulasi Respon Asertif', 'Gamifikasi Interaktif', 'https://zalsabilhazahra.github.io/Game-Interaktif/', 'gamepad-2', 'bg-sky-600')" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-sky-600 hover:from-sky-600 hover:to-sky-700 text-white font-semibold text-sm flex items-center justify-center gap-2 transition shadow-sm">
+                                <i data-lucide="gamepad-2" class="w-4 h-4"></i>
+                                <span>Mainkan Game di Kelas</span>
+                            </button>
+                        </div>
+
+                        <!-- 4. Infografis -->
+                        <div class="group rounded-2xl border border-sky-200 p-5 hover:shadow-lg hover:border-sky-400 transition flex flex-col justify-between bg-gradient-to-b from-[#E0F2FE]/60 to-[#FFFDF9]">
+                            <div>
+                                <div class="flex items-center justify-between mb-4">
+                                    <div class="w-12 h-12 rounded-2xl bg-sky-100 text-sky-700 border border-sky-200 flex items-center justify-center group-hover:scale-105 transition">
+                                        <i data-lucide="image" class="w-6 h-6"></i>
+                                    </div>
+                                    <span class="px-3 py-1 rounded-full bg-[#FDF2F5] text-[#B55B76] border border-[#F2D5DF] text-xs font-semibold">Ringkasan Visual</span>
+                                </div>
+                                <h3 class="text-lg font-bold text-pink-700 mb-2">Infografis Peta Konsep Asertif</h3>
+                                <p class="text-sm text-[#5C4952] mb-6">Rangkuman visual 4 langkah utama bersikap asertif dan perbandingan bahasa tubuh antara pasif, agresif, dan asertif.</p>
+                            </div>
+                            <button type="button" onclick="openMediaInClass('Infografis Peta Konsep Asertif', 'Ringkasan Visual', 'https://zalsabilhazahra.github.io/Infografis/', 'image', 'bg-pink-600')" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-pink-600 to-[#C06C84] hover:from-pink-700 hover:to-[#A8566E] text-white font-semibold text-sm flex items-center justify-center gap-2 transition shadow-sm">
+                                <i data-lucide="eye" class="w-4 h-4"></i>
+                                <span>Lihat Infografis di Kelas</span>
+                            </button>
+                        </div>
+
+                        <!-- 5. CBT (Computer Based Test) -->
+                        <div class="group md:col-span-2 rounded-2xl border border-pink-200 p-5 sm:p-6 hover:shadow-lg hover:border-pink-400 transition flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-r from-[#FDF2F5] via-[#FFFDF9] to-[#E0F2FE]/60">
+                            <div class="flex items-start gap-4">
+                                <div class="w-12 h-12 rounded-2xl bg-pink-100 text-pink-700 border border-pink-200 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
+                                    <i data-lucide="monitor-check" class="w-6 h-6"></i>
+                                </div>
+                                <div>
+                                    <span class="px-3 py-0.5 rounded-full bg-pink-600 text-white text-[11px] font-bold inline-block mb-1.5">Ujian CBT Interaktif</span>
+                                    <h3 class="text-lg font-bold text-pink-700">AsertivaLearn CBT — Uji Pemahaman</h3>
+                                    <p class="text-sm text-[#5C4952] mt-1">Akses langsung aplikasi Computer Based Test (CBT) Komunikasi Asertif untuk mengerjakan evaluasi berbasis waktu di dalam Kelas Digital.</p>
+                                </div>
+                            </div>
+                            <button type="button" onclick="openMediaInClass('AsertivaLearn CBT — Uji Pemahaman', 'Computer Based Test', 'https://zalsabilhazahra.github.io/CBT/', 'monitor-check', 'bg-pink-600', 'https://zalsabilhazahra.github.io/CBT/')" class="shrink-0 py-3 px-5 rounded-xl bg-gradient-to-r from-pink-600 to-[#C06C84] hover:from-pink-700 hover:to-[#A8566E] text-white font-semibold text-sm flex items-center justify-center gap-2 transition shadow-sm">
+                                <i data-lucide="external-link" class="w-4 h-4"></i>
+                                <span>Buka CBT di Kelas</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: AKTIVITAS TPACK -->
+            <div id="siswa-tab-aktivitas" class="siswa-tab-content hidden space-y-6 fade-in">
+                <div class="bg-[#FFFDF9] rounded-3xl p-6 sm:p-8 border border-[#EADCD5] shadow-sm space-y-6">
+                    <div class="max-w-2xl">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FDF2F5] text-[#B55B76] border border-[#F2D5DF] text-xs font-bold mb-2">
+                            <i data-lucide="layers" class="w-3.5 h-3.5 text-pink-600"></i> Pendekatan Pedagogi TPACK
+                        </span>
+                        <h2 class="text-xl sm:text-2xl font-bold text-pink-700">Aktivitas Pembelajaran Interaktif</h2>
+                        <p class="text-sm text-[#5C4952] mt-1">Selesaikan keempat aktivitas berikut untuk memperoleh <strong>Skor Diskusi</strong>, <strong>Skor Kuis/Kasus</strong>, dan <strong>Skor Project</strong>.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- TP 1: Diskusi & Tanya Jawab -->
+                        <div class="p-5 rounded-2xl bg-[#FDF6F8] border border-[#F2D5DF] flex flex-col justify-between gap-4">
+                            <div>
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="px-2.5 py-1 rounded-lg bg-pink-600 text-white text-[11px] font-bold">TP 1</span>
+                                    <span class="text-xs font-semibold text-[#9D445E]">Diskusi & Tanya Jawab</span>
+                                </div>
+                                <h3 class="font-bold text-pink-700 text-base mb-1">Pengertian & Ciri Komunikasi Asertif</h3>
+                                <p class="text-xs text-[#5C4952] mb-3">Menurut pemahamanmu, mengapa bersikap asertif berbeda dengan bersikap kasar? Tuliskan pendapatmu.</p>
+                                <textarea id="tp1-input" rows="3" placeholder="Tuliskan refleksi diskusimu di sini..." class="w-full p-3 rounded-xl border border-[#E8C5D0] text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-pink-500"></textarea>
+                            </div>
+                            <button type="button" onclick="saveActivityTP('tp1')" class="w-full py-2.5 rounded-xl bg-pink-600 hover:bg-pink-700 text-white font-semibold text-xs sm:text-sm transition">
+                                Simpan Jawaban TP 1
+                            </button>
+                        </div>
+
+                        <!-- TP 2: Presentasi & Diskusi -->
+                        <div class="p-5 rounded-2xl bg-[#F2F9FD] border border-sky-200 flex flex-col justify-between gap-4">
+                            <div>
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="px-2.5 py-1 rounded-lg bg-sky-600 text-white text-[11px] font-bold">TP 2</span>
+                                    <span class="text-xs font-semibold text-sky-800">Presentasi & Diskusi</span>
+                                </div>
+                                <h3 class="font-bold text-sky-800 text-base mb-1">Perbedaan Pasif, Agresif, & Asertif</h3>
+                                <p class="text-xs text-[#5C4952] mb-3">Tuliskan satu contoh respon pasif, agresif, dan asertif saat teman memotong pembicaraanmu di kelas.</p>
+                                <textarea id="tp2-input" rows="3" placeholder="Pasif: ... | Agresif: ... | Asertif: ..." class="w-full p-3 rounded-xl border border-sky-200 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"></textarea>
+                            </div>
+                            <button type="button" onclick="saveActivityTP('tp2')" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-semibold text-xs sm:text-sm transition">
+                                Simpan Jawaban TP 2
+                            </button>
+                        </div>
+
+                        <!-- TP 3: Studi Kasus -->
+                        <div class="p-5 rounded-2xl bg-[#FDF6F8] border border-[#F2D5DF] flex flex-col justify-between gap-4">
+                            <div>
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="px-2.5 py-1 rounded-lg bg-[#C06C84] text-white text-[11px] font-bold">TP 3</span>
+                                    <span class="text-xs font-semibold text-[#9D445E]">Studi Kasus</span>
+                                </div>
+                                <h3 class="font-bold text-[#9D445E] text-base mb-1">Menolak Ajakan Membolos</h3>
+                                <p class="text-xs text-[#5C4952] mb-3">Teman akrabmu mengajak membolos jam pelajaran terakhir. Bagaimana cara menolak dengan prinsip asertif tanpa menyakiti?</p>
+                                <textarea id="tp3-input" rows="3" placeholder="Tuliskan analisis & solusi asertifmu..." class="w-full p-3 rounded-xl border border-[#E8C5D0] text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-pink-500"></textarea>
+                            </div>
+                            <button type="button" onclick="saveActivityTP('tp3')" class="w-full py-2.5 rounded-xl bg-[#C06C84] hover:bg-[#A8566E] text-white font-semibold text-xs sm:text-sm transition">
+                                Simpan Analisis TP 3
+                            </button>
+                        </div>
+
+                        <!-- TP 4: Praktik / Project -->
+                        <div class="p-5 rounded-2xl bg-[#F2F9FD] border border-sky-200 flex flex-col justify-between gap-4">
+                            <div>
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="px-2.5 py-1 rounded-lg bg-sky-700 text-white text-[11px] font-bold">TP 4</span>
+                                    <span class="text-xs font-semibold text-sky-800">Praktik / Project</span>
+                                </div>
+                                <h3 class="font-bold text-sky-800 text-base mb-1">Menyusun Kalimat "I-Message"</h3>
+                                <p class="text-xs text-[#5C4952] mb-3">Susunlah satu skenario kalimat <em>I-Message</em> (Fakta → Perasaan → Harapan) untuk situasi nyata di sekolah.</p>
+                                <textarea id="tp4-input" rows="3" placeholder="Ketika ..., saya merasa ..., saya berharap ..." class="w-full p-3 rounded-xl border border-sky-200 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"></textarea>
+                            </div>
+                            <button type="button" onclick="saveActivityTP('tp4')" class="w-full py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-semibold text-xs sm:text-sm transition">
+                                Simpan Project TP 4
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: EVALUASI PILIHAN GANDA & SINKRONISASI NILAI -->
+            <div id="siswa-tab-evaluasi" class="siswa-tab-content hidden space-y-6 fade-in">
+                <div class="bg-[#FFFDF9] rounded-3xl p-6 sm:p-8 border border-[#EADCD5] shadow-sm">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#F2E6DF] pb-5 mb-6">
+                        <div>
+                            <h2 class="text-xl sm:text-2xl font-bold text-pink-700">Evaluasi Akhir: Komunikasi Asertif</h2>
+                            <p class="text-sm text-[#7A656E]">Jawablah 5 soal pilihan ganda berikut dengan cermat untuk mengukur pemahamanmu.</p>
+                        </div>
+                        <div class="px-4 py-2 rounded-2xl bg-[#FDF2F5] border border-[#E8C5D0] text-right">
+                            <span class="text-xs text-[#B55B76] font-semibold block">Skor Evaluasi Saat Ini</span>
+                            <span id="evaluasi-current-score" class="text-xl font-extrabold text-pink-700">Belum Tes</span>
+                        </div>
+                    </div>
+
+                    <!-- Form Kuis Pilihan Ganda -->
+                    <form id="quiz-form" onsubmit="submitEvaluasi(event)" class="space-y-6">
+                        <div id="quiz-questions-container" class="space-y-6">
+                            <!-- Soal akan dirender oleh JavaScript -->
+                        </div>
+
+                        <!-- Bagian Soal Uraian Evaluasi -->
+                        <div class="pt-4 border-t border-[#F2E6DF] space-y-4">
+                            <div class="flex items-center gap-2">
+                                <span class="px-3 py-1 rounded-lg bg-[#FDF2F5] text-[#B55B76] border border-[#F2D5DF] text-xs font-bold">Bagian B • Tes Uraian</span>
+                                <h3 class="font-bold text-pink-700 text-sm sm:text-base">Pertanyaan Refleksi & Penerapan</h3>
+                            </div>
+                            <div class="p-5 rounded-2xl bg-[#FAF7F2] border border-[#EADCD5]">
+                                <label class="block font-bold text-[#3B2F35] text-sm mb-2">6. Jelaskan dengan bahasamu sendiri bagaimana cara menolak ajakan teman yang kurang baik secara asertif tanpa merusak hubungan pertemanan!</label>
+                                <textarea id="eval-uraian-1" rows="3" required placeholder="Tuliskan jawaban uraianmu secara jelas dan lengkap..." class="w-full p-3.5 rounded-xl border border-[#E6D6CE] text-sm focus:outline-none focus:ring-2 focus:ring-pink-500 bg-white"></textarea>
+                            </div>
+                            <div class="p-5 rounded-2xl bg-[#FAF7F2] border border-[#EADCD5]">
+                                <label class="block font-bold text-[#3B2F35] text-sm mb-2">7. Berikan satu contoh situasi nyata di sekolah di mana kamu pernah atau perlu menerapkan komunikasi asertif beserta kalimat "I-Message" yang akan kamu ucapkan!</label>
+                                <textarea id="eval-uraian-2" rows="3" required placeholder="Tuliskan situasi dan contoh kalimat I-Message..." class="w-full p-3.5 rounded-xl border border-[#E6D6CE] text-sm focus:outline-none focus:ring-2 focus:ring-pink-500 bg-white"></textarea>
+                            </div>
+                        </div>
+
+                        <div class="pt-4 border-t border-[#F2E6DF] flex flex-col sm:flex-row items-center justify-between gap-4">
+                            <p class="text-xs text-[#8C727D]">*Pastikan semua soal pilihan ganda & uraian telah terjawab sebelum mengirim evaluasi.</p>
+                            <button type="submit" class="w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-pink-600 to-[#C06C84] hover:from-pink-700 hover:to-[#A8566E] text-white font-bold text-sm rounded-xl shadow-md transition flex items-center justify-center gap-2">
+                                <i data-lucide="check-square" class="w-4 h-4"></i> Selesai & Kirim Semua Nilai ke Guru
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- ================= DASHBOARD GURU ================= -->
+        <main id="guru-dashboard" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 fade-in">
+            
+            <!-- Navigasi Tab Dashboard Guru -->
+            <div class="flex flex-wrap gap-2">
+                <button onclick="switchGuruTab('rekap')" id="nav-guru-rekap" class="guru-nav-btn px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 bg-gradient-to-r from-pink-600 to-[#C06C84] text-white shadow-sm transition">
+                    <i data-lucide="table" class="w-4 h-4"></i> Rekap Nilai & Pengaturan
+                </button>
+                <button onclick="switchGuruTab('analytics')" id="nav-guru-analytics" class="guru-nav-btn px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 bg-[#FFFDF9] text-[#6B5660] hover:bg-sky-50 hover:text-sky-700 border border-[#EADCD5] transition">
+                    <i data-lucide="bar-chart-3" class="w-4 h-4"></i> Learning Analytics
+                </button>
+            </div>
+
+            <!-- TAB 1 GURU: REKAP NILAI & PENGATURAN -->
+            <div id="guru-tab-rekap" class="space-y-6">
+                <!-- Panel Pengaturan Integrasi Google Sheets & Password -->
+                <div class="bg-[#FFFDF9] rounded-3xl p-5 sm:p-6 border border-[#EADCD5] shadow-sm grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Integrasi Google Apps Script -->
+                    <div class="bg-[#FAF7F2] p-4 rounded-2xl border border-[#E6D6CE]">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-pink-700 mb-2 flex items-center gap-1.5">
+                            <i data-lucide="sheet" class="w-4 h-4 text-sky-600"></i> Integrasi Google Apps Script / Sheets
+                        </label>
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <div class="relative flex-1">
+                                <i data-lucide="link" class="w-4 h-4 text-[#B58392] absolute left-3.5 top-3.5"></i>
+                                <input type="url" id="gas-webhook-url" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="w-full pl-10 pr-4 py-2.5 bg-[#FAF7F2] border border-[#E6D6CE] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-pink-500">
+                            </div>
+                            <button onclick="saveGasUrl()" class="px-4 py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-semibold text-xs sm:text-sm rounded-xl transition shrink-0">
+                                Simpan URL
+                            </button>
+                            <button onclick="syncAllToGoogleSheets()" class="px-4 py-2.5 bg-pink-600 hover:bg-pink-700 text-white font-semibold text-xs sm:text-sm rounded-xl transition shrink-0 flex items-center justify-center gap-1.5">
+                                <i data-lucide="cloud-upload" class="w-4 h-4"></i> Sinkronkan
+                            </button>
+                        </div>
+                        <p id="gas-status-text" class="text-xs text-[#7A656E] mt-2">
+                            Status: <span class="font-semibold text-[#C06C84]">Mode Penyimpanan Lokal Aktif</span>
+                        </p>
+                    </div>
+
+                    <!-- Pengaturan Password Akses LMS -->
+                    <div class="bg-[#FDF6F8] p-4 rounded-2xl border border-[#F2D5DF]">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-[#9D445E] mb-2 flex items-center gap-1.5">
+                            <i data-lucide="shield-check" class="w-4 h-4 text-pink-600"></i> Pengaturan Password Akses Login
+                        </label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                                <span class="text-[11px] font-semibold text-[#7A656E] block mb-1">Password Login Siswa:</span>
+                                <input type="text" id="setting-pass-siswa" class="w-full px-3 py-2 bg-white border border-[#E8C5D0] rounded-xl text-xs font-mono font-bold text-pink-700 focus:outline-none focus:ring-2 focus:ring-pink-500">
+                            </div>
+                            <div>
+                                <span class="text-[11px] font-semibold text-[#7A656E] block mb-1">Password Login Guru:</span>
+                                <input type="text" id="setting-pass-guru" class="w-full px-3 py-2 bg-white border border-[#E8C5D0] rounded-xl text-xs font-mono font-bold text-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                            </div>
+                        </div>
+                        <div class="mt-2.5 flex items-center justify-between">
+                            <span class="text-[11px] text-[#8C727D]">Bagikan password siswa hanya ke anggota kelas.</span>
+                            <button onclick="saveAccessPasswords()" class="px-3.5 py-1.5 bg-[#C06C84] hover:bg-[#A8566E] text-white text-xs font-semibold rounded-lg transition">
+                                Perbarui Password
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Statistik Ringkas Kelas -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="p-4 rounded-2xl bg-[#FDF6F8] border border-[#F2D5DF]">
+                            <span class="text-xs font-semibold text-[#8C727D] flex items-center gap-1.5"><i data-lucide="log-in" class="w-3.5 h-3.5 text-pink-600"></i> Total Login Siswa</span>
+                            <p id="la-total-logins" class="text-2xl font-extrabold text-pink-700 mt-1">0</p>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-[#F2F9FD] border border-sky-200">
+                            <span class="text-xs font-semibold text-[#8C727D] flex items-center gap-1.5"><i data-lucide="book-open" class="w-3.5 h-3.5 text-sky-600"></i> Total Akses E-Book</span>
+                            <p id="la-total-ebook" class="text-2xl font-extrabold text-sky-700 mt-1">0</p>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-[#FDF6F8] border border-[#F2D5DF]">
+                            <span class="text-xs font-semibold text-[#8C727D] flex items-center gap-1.5"><i data-lucide="clock" class="w-3.5 h-3.5 text-[#C06C84]"></i> Rata-rata Durasi Video</span>
+                            <p id="la-avg-video" class="text-2xl font-extrabold text-[#C06C84] mt-1">0m 0d</p>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-[#F2F9FD] border border-sky-200">
+                            <span class="text-xs font-semibold text-[#8C727D] flex items-center gap-1.5"><i data-lucide="check-circle" class="w-3.5 h-3.5 text-emerald-600"></i> Rata-rata Ketuntasan</span>
+                            <p id="la-avg-completion" class="text-2xl font-extrabold text-emerald-700 mt-1">0%</p>
+                        </div>
+                </div>
+
+                <!-- Tabel Detail Learning Analytics per Siswa -->
+                <div class="bg-[#FFFDF9] rounded-3xl border border-[#EADCD5] shadow-sm overflow-hidden">
+                    <div class="p-5 sm:p-6 border-b border-[#F2E6DF]">
+                        <h3 class="font-bold text-pink-700 text-base">Rincian Data Learning Analytics per Siswa</h3>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-[#FAF4F0] border-b border-[#EADCD5] text-[11px] font-bold uppercase tracking-wider text-[#7A656E]">
+                                    <th class="py-3.5 px-4">No</th>
+                                    <th class="py-3.5 px-4">Nama Siswa</th>
+                                    <th class="py-3.5 px-4">NIS</th>
+                                    <th class="py-3.5 px-4">Kelas</th>
+                                    <th class="py-3.5 px-4 text-center">Skor Diskusi</th>
+                                    <th class="py-3.5 px-4 text-center">Skor Kuis</th>
+                                    <th class="py-3.5 px-4 text-center">Skor Project</th>
+                                    <th class="py-3.5 px-4 text-center">Skor Evaluasi</th>
+                                    <th class="py-3.5 px-4 text-center">Nilai Akhir</th>
+                                    <th class="py-3.5 px-4 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="guru-table-body" class="divide-y divide-[#F2E6DF] text-sm">
+                                <!-- Data siswa dirender di sini -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div> <!-- End guru-tab-rekap -->
+
+            <!-- TAB 2 GURU: LEARNING ANALYTICS -->
+            <div id="guru-tab-analytics" class="hidden space-y-6 fade-in">
+                <div class="bg-[#FFFDF9] rounded-3xl border border-[#EADCD5] shadow-sm overflow-hidden">
+                    <div class="p-5 sm:p-6 border-b border-[#F2E6DF]">
+                        <h3 class="font-bold text-pink-700 text-base">Tabel Learning Analytics Siswa</h3>
+                        <p class="text-xs text-[#7A656E] mt-1">Memantau login data, akses e-book, durasi video, diskusi, evaluasi, dan ketuntasan belajar.</p>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-[#FAF4F0] border-b border-[#EADCD5] text-[11px] font-bold uppercase tracking-wider text-[#7A656E]">
+                                    <th class="py-3.5 px-4">Siswa</th>
+                                    <th class="py-3.5 px-4">Login Data</th>
+                                    <th class="py-3.5 px-4 text-center">Akses E-Book</th>
+                                    <th class="py-3.5 px-4 text-center">Durasi Video</th>
+                                    <th class="py-3.5 px-4 text-center">Diskusi</th>
+                                    <th class="py-3.5 px-4 text-center">Asesmen</th>
+                                    <th class="py-3.5 px-4 text-center">Ketuntasan</th>
+                                </tr>
+                            </thead>
+                            <tbody id="la-table-body" class="divide-y divide-[#F2E6DF] text-sm">
+                                <!-- Data Learning Analytics dirender di sini -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div> <!-- End guru-tab-analytics -->
+        </main>
+    </div> <!-- End app-shell -->
+
+    <script>
+        const STORAGE_KEY = 'eduasertif_students_db_v1';
+        const PASS_SISWA_KEY = 'eduasertif_pass_siswa';
+        const PASS_GURU_KEY = 'eduasertif_pass_guru';
+
+        let currentUser = null;
+        let videoTimerStart = null; // Pencatat waktu mulai menonton video di dalam kelas
+        let activeMediaType = null; // 'ebook' | 'video' | 'other'
+
+        function switchLoginRole(role) {
+            const formSiswa = document.getElementById('form-login-siswa');
+            const formGuru = document.getElementById('form-login-guru');
+            const tabSiswa = document.getElementById('tab-role-siswa');
+            const tabGuru = document.getElementById('tab-role-guru');
+
+            if (role === 'siswa') {
+                formSiswa.classList.remove('hidden');
+                formGuru.classList.add('hidden');
+                tabSiswa.className = "py-2.5 px-4 rounded-xl text-sm font-semibold transition-all bg-white text-pink-600 shadow-sm flex items-center justify-center gap-2";
+                tabGuru.className = "py-2.5 px-4 rounded-xl text-sm font-semibold transition-all text-[#7A656E] hover:text-pink-600 flex items-center justify-center gap-2";
+            } else {
+                formGuru.classList.remove('hidden');
+                formSiswa.classList.add('hidden');
+                tabGuru.className = "py-2.5 px-4 rounded-xl text-sm font-semibold transition-all bg-white text-pink-600 shadow-sm flex items-center justify-center gap-2";
+                tabSiswa.className = "py-2.5 px-4 rounded-xl text-sm font-semibold transition-all text-[#7A656E] hover:text-pink-600 flex items-center justify-center gap-2";
+            }
+            lucide.createIcons();
+        }
+
+        function togglePasswordVisibility(inputId, iconId) {
+            const input = document.getElementById(inputId);
+            const icon = document.getElementById(iconId);
+            if (!input || !icon) return;
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.setAttribute('data-lucide', 'eye-off');
+            } else {
+                input.type = 'password';
+                icon.setAttribute('data-lucide', 'eye');
+            }
+            lucide.createIcons();
+        }
+
+        function formatDuration(totalSeconds) {
+            const sec = Math.max(0, Math.round(totalSeconds || 0));
+            const m = Math.floor(sec / 60);
+            const s = sec % 60;
+            return `${m}m ${s}d`;
+        }
+
+        function calculateCompletion(student) {
+            let done = 0;
+            const total = 6; // E-Book, Video, TP1, TP2, TP3, TP4/Evaluasi
+            if ((student.ebookAccessCount || 0) > 0) done++;
+            if ((student.videoTimeSpentSeconds || 0) > 0) done++;
+            if (student.jawabanTP1) done++;
+            if (student.jawabanTP2) done++;
+            if (student.jawabanTP3) done++;
+            if (student.skorEvaluasi > 0) done++;
+            return Math.round((done / total) * 100);
+        }
+
+        function renderLearningAnalytics() {
+            const db = getStudentsDB();
+            const tbody = document.getElementById('la-table-body');
+            if (!tbody) return;
+
+            let totalLogins = 0;
+            let totalEbook = 0;
+            let totalVideoSec = 0;
+            let totalCompletion = 0;
+
+            db.forEach(s => {
+                totalLogins += (s.loginCount || 0);
+                totalEbook += (s.ebookAccessCount || 0);
+                totalVideoSec += (s.videoTimeSpentSeconds || 0);
+                totalCompletion += calculateCompletion(s);
+            });
+
+            document.getElementById('la-total-logins').textContent = totalLogins;
+            document.getElementById('la-total-ebook').textContent = totalEbook;
+            document.getElementById('la-avg-video').textContent = db.length ? formatDuration(totalVideoSec / db.length) : '0m 0d';
+            document.getElementById('la-avg-completion').textContent = db.length ? `${Math.round(totalCompletion / db.length)}%` : '0%';
+
+            if (db.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">Belum ada data aktivitas siswa.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = db.map(s => {
+                const completion = calculateCompletion(s);
+                const discCount = (s.jawabanTP1 ? 1 : 0) + (s.jawabanTP2 ? 1 : 0);
+                const assessAvg = Math.round(((s.skorKuis || 0) + (s.skorProject || 0) + (s.skorEvaluasi || 0)) / 3);
+                return `
+                    <tr class="hover:bg-[#FDF6F8] transition">
+                        <td class="py-3.5 px-4">
+                            <span class="font-semibold text-[#3B2F35] block">${s.nama}</span>
+                            <span class="text-[11px] text-[#8C727D]">${s.kelas} • NIS: ${s.nis}</span>
+                        </td>
+                        <td class="py-3.5 px-4 text-xs text-[#5C4952]">
+                            <span class="font-bold text-pink-700">${s.loginCount || 0}x login</span>
+                            <span class="block text-[10px] text-[#8C727D]">${s.lastLogin || '-'}</span>
+                        </td>
+                        <td class="py-3.5 px-4 text-center">
+                            <span class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 border border-sky-200 text-xs font-bold">${s.ebookAccessCount || 0}x akses</span>
+                        </td>
+                        <td class="py-3.5 px-4 text-center text-xs font-semibold text-[#C06C84]">
+                            ${formatDuration(s.videoTimeSpentSeconds)}
+                        </td>
+                        <td class="py-3.5 px-4 text-center text-xs">
+                            <span class="px-2 py-0.5 rounded-full ${discCount === 2 ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-50 text-amber-700'} font-semibold">
+                                ${discCount}/2 Topik
+                            </span>
+                        </td>
+                        <td class="py-3.5 px-4 text-center font-bold text-pink-700 text-xs">
+                            Rata-rata: ${assessAvg}
+                        </td>
+                        <td class="py-3.5 px-4 text-center min-w-[130px]">
+                            <div class="flex items-center justify-center gap-2">
+                                <div class="w-16 h-2 rounded-full bg-[#EFE2DC] overflow-hidden">
+                                    <div class="h-full bg-gradient-to-r from-pink-500 to-sky-500" style="width: ${completion}%"></div>
+                                </div>
+                                <span class="text-xs font-bold text-[#3B2F35]">${completion}%</span>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // ================= DATABASE & AUTH =================
+        function getStudentsDB() {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            return raw ? JSON.parse(raw) : [];
+        }
+        function saveStudentsDB(db) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+        }
+        function getPassSiswa() { return localStorage.getItem(PASS_SISWA_KEY) || 'ASERTIF2026'; }
+        function getPassGuru() { return localStorage.getItem(PASS_GURU_KEY) || 'GURUBK1234'; }
+
+        function showToast(msg, type = 'info') {
+            const c = document.getElementById('toast-container');
+            if (!c) return;
+            const bg = type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-rose-600' : 'bg-pink-700';
+            const el = document.createElement('div');
+            el.className = `${bg} text-white px-4 py-3 rounded-2xl shadow-lg text-xs sm:text-sm font-semibold pointer-events-auto fade-in`;
+            el.textContent = msg;
+            c.appendChild(el);
+            setTimeout(() => el.remove(), 3500);
+        }
+
+        function openModal(title, body, footer = '') {
+            document.getElementById('modal-title').innerHTML = title;
+            document.getElementById('modal-body').innerHTML = body;
+            document.getElementById('modal-footer').innerHTML = footer || `<button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-[#F5EDE6] hover:bg-[#EBDFD5] text-[#5C4952] font-medium text-sm transition">Tutup</button>`;
+            const m = document.getElementById('custom-modal');
+            m.classList.remove('hidden'); m.classList.add('flex');
+            lucide.createIcons();
+        }
+        function closeModal() {
+            const m = document.getElementById('custom-modal');
+            m.classList.add('hidden'); m.classList.remove('flex');
+        }
+
+        function handleLogin(e, role) {
+            e.preventDefault();
+            if (role === 'siswa') {
+                const nama = document.getElementById('siswa-nama').value.trim();
+                const nis = document.getElementById('siswa-nis').value.trim();
+                const kelas = document.getElementById('siswa-kelas').value;
+                const pass = document.getElementById('siswa-password').value;
+                if (pass !== getPassSiswa()) { showToast('Password siswa salah!', 'error'); return; }
+                const db = getStudentsDB();
+                let record = db.find(s => s.nis === nis);
+                const now = new Date().toLocaleString('id-ID');
+                if (!record) {
+                    record = { nama, nis, kelas, skorDiskusi: 0, skorKuis: 0, skorProject: 0, skorEvaluasi: 0, loginCount: 1, lastLogin: now, ebookAccessCount: 0, videoTimeSpentSeconds: 0, updatedAt: now };
+                    db.push(record);
+                } else {
+                    record.nama = nama; record.kelas = kelas;
+                    record.loginCount = (record.loginCount || 0) + 1;
+                    record.lastLogin = now;
+                }
+                saveStudentsDB(db);
+                currentUser = { role: 'siswa', ...record };
+                document.getElementById('login-view').classList.add('hidden');
+                document.getElementById('app-shell').classList.remove('hidden');
+                document.getElementById('siswa-dashboard').classList.remove('hidden');
+                document.getElementById('guru-dashboard').classList.add('hidden');
+                document.getElementById('header-user-name').textContent = nama;
+                document.getElementById('header-user-sub').textContent = `${kelas} • NIS: ${nis}`;
+                document.getElementById('header-role-badge').textContent = 'Portal Siswa';
+                document.getElementById('sapaan-siswa-title').textContent = `Halo, ${nama}! 👋`;
+                switchSiswaTab('beranda');
+                showToast(`Selamat datang, ${nama}!`, 'success');
+            } else {
+                const nama = document.getElementById('guru-nama').value.trim();
+                const pin = document.getElementById('guru-pin').value;
+                if (pin !== getPassGuru()) { showToast('Password guru salah!', 'error'); return; }
+                currentUser = { role: 'guru', nama };
+                document.getElementById('login-view').classList.add('hidden');
+                document.getElementById('app-shell').classList.remove('hidden');
+                document.getElementById('guru-dashboard').classList.remove('hidden');
+                document.getElementById('siswa-dashboard').classList.add('hidden');
+                document.getElementById('header-user-name').textContent = nama;
+                document.getElementById('header-user-sub').textContent = 'Guru BK / Administrator';
+                document.getElementById('header-role-badge').textContent = 'Dashboard Guru';
+                document.getElementById('setting-pass-siswa').value = getPassSiswa();
+                document.getElementById('setting-pass-guru').value = getPassGuru();
+                switchGuruTab('rekap');
+                showToast('Berhasil masuk ke Dashboard Guru!', 'success');
+            }
+            lucide.createIcons();
+        }
+
+        function logout() {
+            currentUser = null;
+            document.getElementById('app-shell').classList.add('hidden');
+            document.getElementById('login-view').classList.remove('hidden');
+            showToast('Berhasil keluar.', 'info');
+        }
+
+        function switchSiswaTab(tab) {
+            ['beranda', 'materi', 'aktivitas', 'evaluasi'].forEach(t => {
+                const el = document.getElementById(`siswa-tab-${t}`);
+                if (el) el.classList.toggle('hidden', t !== tab);
+                const btn = document.getElementById(`nav-siswa-${t}`);
+                if (btn) {
+                    btn.className = t === tab
+                        ? 'siswa-nav-btn active whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 bg-gradient-to-r from-pink-600 to-[#C06C84] text-white shadow-sm transition'
+                        : 'siswa-nav-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 bg-[#FFFDF9] text-[#6B5660] hover:bg-sky-50 hover:text-sky-700 border border-[#EADCD5] transition';
+                }
+            });
+            lucide.createIcons();
+        }
+
+        function saveActivityTP(tp) {
+            if (!currentUser || currentUser.role !== 'siswa') {
+                showToast('Silakan login sebagai siswa terlebih dahulu.', 'error');
+                return;
+            }
+            const input = document.getElementById(`${tp}-input`);
+            const val = input ? input.value.trim() : '';
+            if (!val) {
+                showToast('Tuliskan jawaban terlebih dahulu sebelum menyimpan.', 'error');
+                return;
+            }
+            const db = getStudentsDB();
+            const rec = db.find(s => s.nis === currentUser.nis);
+            if (rec) {
+                if (tp === 'tp1') { rec.jawabanTP1 = val; rec.skorDiskusi = Math.max(rec.skorDiskusi || 0, 85); }
+                if (tp === 'tp2') { rec.jawabanTP2 = val; rec.skorDiskusi = Math.max(rec.skorDiskusi || 0, 90); }
+                if (tp === 'tp3') { rec.jawabanTP3 = val; rec.skorKuis = 88; }
+                if (tp === 'tp4') { rec.jawabanTP4 = val; rec.skorProject = 92; }
+                saveStudentsDB(db);
+                const d = document.getElementById('card-skor-diskusi');
+                const k = document.getElementById('card-skor-kuis');
+                const p = document.getElementById('card-skor-project');
+                if (d) d.textContent = rec.skorDiskusi || 0;
+                if (k) k.textContent = rec.skorKuis || 0;
+                if (p) p.textContent = rec.skorProject || 0;
+            }
+            showToast(`Jawaban ${tp.toUpperCase()} berhasil disimpan!`, 'success');
+        }
+
+        function switchGuruTab(tab) {
+            ['rekap', 'analytics'].forEach(t => {
+                const el = document.getElementById(`guru-tab-${t}`);
+                if (el) el.classList.toggle('hidden', t !== tab);
+                const btn = document.getElementById(`nav-guru-${t}`);
+                if (btn) {
+                    btn.className = t === tab
+                        ? 'guru-nav-btn px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 bg-gradient-to-r from-pink-600 to-[#C06C84] text-white shadow-sm transition'
+                        : 'guru-nav-btn px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 bg-[#FFFDF9] text-[#6B5660] hover:bg-sky-50 hover:text-sky-700 border border-[#EADCD5] transition';
+                }
+            });
+            if (tab === 'analytics') renderLearningAnalytics();
+            if (tab === 'rekap') renderGuruTable();
+            lucide.createIcons();
+        }
+
+        function renderGuruTable() {
+            const db = getStudentsDB();
+            const tbody = document.getElementById('guru-table-body');
+            if (!tbody) return;
+            if (db.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-slate-400">Belum ada data siswa.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = db.map((s, i) => {
+                const avg = Math.round(((s.skorDiskusi || 0) + (s.skorKuis || 0) + (s.skorProject || 0) + (s.skorEvaluasi || 0)) / 4);
+                return `
+                    <tr class="hover:bg-[#FDF6F8]">
+                        <td class="py-3.5 px-4">${i + 1}</td>
+                        <td class="py-3.5 px-4 font-semibold">${s.nama}</td>
+                        <td class="py-3.5 px-4">${s.nis}</td>
+                        <td class="py-3.5 px-4">${s.kelas}</td>
+                        <td class="py-3.5 px-4 text-center">${s.skorDiskusi || 0}</td>
+                        <td class="py-3.5 px-4 text-center">${s.skorKuis || 0}</td>
+                        <td class="py-3.5 px-4 text-center">${s.skorProject || 0}</td>
+                        <td class="py-3.5 px-4 text-center">${s.skorEvaluasi || 0}</td>
+                        <td class="py-3.5 px-4 text-center font-bold text-pink-700">${avg}</td>
+                        <td class="py-3.5 px-4 text-center text-xs text-slate-400">-</td>
+                    </tr>`;
+            }).join('');
+        }
+
+        function saveAccessPasswords() {
+            const pSiswa = document.getElementById('setting-pass-siswa').value.trim();
+            const pGuru = document.getElementById('setting-pass-guru').value.trim();
+            if (pSiswa) localStorage.setItem(PASS_SISWA_KEY, pSiswa);
+            if (pGuru) localStorage.setItem(PASS_GURU_KEY, pGuru);
+            showToast('Password akses berhasil diperbarui!', 'success');
+        }
+
+        const GAS_URL_KEY = 'eduasertif_gas_webhook_url';
+
+        function saveGasUrl() {
+            const input = document.getElementById('gas-webhook-url');
+            const statusEl = document.getElementById('gas-status-text');
+            if (!input) return;
+            const url = input.value.trim();
+            if (!url) {
+                localStorage.removeItem(GAS_URL_KEY);
+                if (statusEl) {
+                    statusEl.innerHTML = 'Status: <span class="font-semibold text-[#C06C84]">Mode Penyimpanan Lokal Aktif</span>';
+                }
+                showToast('URL Google Apps Script dikosongkan. Kembali ke mode lokal.', 'info');
+                return;
+            }
+            localStorage.setItem(GAS_URL_KEY, url);
+            if (statusEl) {
+                statusEl.innerHTML = 'Status: <span class="font-semibold text-emerald-700">Terhubung ke Google Apps Script</span>';
+            }
+            showToast('URL Google Apps Script berhasil disimpan!', 'success');
+        }
+
+        async function syncAllToGoogleSheets() {
+            const url = (document.getElementById('gas-webhook-url')?.value.trim()) || localStorage.getItem(GAS_URL_KEY);
+            if (!url) {
+                showToast('Silakan masukkan dan simpan URL Google Apps Script terlebih dahulu.', 'error');
+                return;
+            }
+            const db = getStudentsDB();
+            if (db.length === 0) {
+                showToast('Belum ada data siswa untuk disinkronkan.', 'info');
+                return;
+            }
+            showToast('Menyinkronkan data ke Google Sheets...', 'info');
+            try {
+                await fetch(url, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ students: db, syncedAt: new Date().toISOString() })
+                });
+                showToast('Permintaan sinkronisasi terkirim ke Google Sheets!', 'success');
+            } catch (err) {
+                showToast('Gagal menyinkronkan data ke Google Sheets.', 'error');
+            }
+        }
+
+        function openMediaInClass(title, badge, url, iconName, iconBg, fallbackUrl) {
+            const modal = document.getElementById('media-viewer-modal');
+            const iframe = document.getElementById('media-viewer-iframe');
+            const loader = document.getElementById('media-viewer-loader');
+            document.getElementById('media-viewer-title').textContent = title;
+            document.getElementById('media-viewer-badge').textContent = badge;
+            document.getElementById('media-viewer-fallback-link').href = fallbackUrl || url;
+            const iconBox = document.getElementById('media-viewer-icon');
+            iconBox.className = `w-9 h-9 rounded-xl ${iconBg || 'bg-sky-500'} flex items-center justify-center shrink-0`;
+            iconBox.innerHTML = `<i data-lucide="${iconName || 'book-open'}" class="w-5 h-5 text-white"></i>`;
+            if (loader) loader.style.opacity = '1';
+            iframe.src = url;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            if (currentUser && currentUser.role === 'siswa') {
+                const lower = title.toLowerCase();
+                if (lower.includes('e-book')) {
+                    activeMediaType = 'ebook';
+                    const db = getStudentsDB();
+                    const rec = db.find(s => s.nis === currentUser.nis);
+                    if (rec) { rec.ebookAccessCount = (rec.ebookAccessCount || 0) + 1; saveStudentsDB(db); }
+                } else if (lower.includes('video')) {
+                    activeMediaType = 'video';
+                    videoTimerStart = Date.now();
+                } else {
+                    activeMediaType = 'other';
+                }
+            }
+            lucide.createIcons();
+        }
+
+        function closeMediaViewer() {
+            const modal = document.getElementById('media-viewer-modal');
+            const iframe = document.getElementById('media-viewer-iframe');
+            if (activeMediaType === 'video' && videoTimerStart && currentUser && currentUser.role === 'siswa') {
+                const spent = Math.round((Date.now() - videoTimerStart) / 1000);
+                const db = getStudentsDB();
+                const rec = db.find(s => s.nis === currentUser.nis);
+                if (rec) { rec.videoTimeSpentSeconds = (rec.videoTimeSpentSeconds || 0) + spent; saveStudentsDB(db); }
+            }
+            videoTimerStart = null;
+            activeMediaType = null;
+            iframe.src = 'about:blank';
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        window.onload = function () {
+            lucide.createIcons();
+        };
+    </script>
+</body>
+</html>
